@@ -5,10 +5,12 @@ console.log('Voice Claude: Content script loaded');
 
 // State
 let isListening = false;
+let isSpeaking = false;
 let recognition = null;
 let synthesis = window.speechSynthesis;
 let responseObserver = null;
 let lastResponseText = '';
+let pendingResponseText = ''; // Store current response for button clicks
 let autoSpeak = false;
 
 // Initialize speech recognition
@@ -253,6 +255,9 @@ function showResponseNotification(responseText) {
     existing.remove();
   }
 
+  // Store response text for button click
+  pendingResponseText = responseText;
+
   // Create notification
   const notification = document.createElement('div');
   notification.id = 'voice-claude-notification';
@@ -269,29 +274,41 @@ function showResponseNotification(responseText) {
 
   document.body.appendChild(notification);
 
-  // Yes button - play TTS
+  // Yes button - play TTS (call directly to preserve user gesture)
   notification.querySelector('.yes').addEventListener('click', () => {
     notification.remove();
-    speakText(responseText);
+    // Call TTS directly without setTimeout to preserve user gesture
+    speakTextImmediate(pendingResponseText);
   });
 
   // No button - close
   notification.querySelector('.no').addEventListener('click', () => {
     notification.remove();
+    pendingResponseText = '';
   });
 
   // Auto-remove after 10 seconds
   setTimeout(() => {
     if (notification.parentElement) {
       notification.remove();
+      pendingResponseText = '';
     }
   }, 10000);
 }
 
-// Text-to-speech
-function speakText(text) {
+// Text-to-speech (immediate, for button clicks)
+function speakTextImmediate(text) {
+  if (!text || text.length === 0) {
+    console.error('Voice Claude: No text to speak');
+    return;
+  }
+
+  console.log('Voice Claude: Starting TTS immediately, text length:', text.length);
+
   // Stop any ongoing speech
-  synthesis.cancel();
+  if (isSpeaking) {
+    synthesis.cancel();
+  }
 
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.rate = 1.0;
@@ -300,11 +317,14 @@ function speakText(text) {
 
   utterance.onstart = () => {
     console.log('Voice Claude: Speaking started');
+    isSpeaking = true;
     showNotification('Speaking...', 'speaking');
   };
 
   utterance.onend = () => {
     console.log('Voice Claude: Speaking ended');
+    isSpeaking = false;
+    pendingResponseText = '';
     const existing = document.getElementById('voice-claude-notification');
     if (existing) {
       existing.remove();
@@ -312,11 +332,20 @@ function speakText(text) {
   };
 
   utterance.onerror = (event) => {
-    console.error('Voice Claude: TTS error:', event);
-    showNotification('Error speaking response', 'error');
+    console.error('Voice Claude: TTS error:', event.error);
+    isSpeaking = false;
+    if (event.error !== 'canceled' && event.error !== 'interrupted') {
+      showNotification('Error speaking response: ' + event.error, 'error');
+    }
   };
 
   synthesis.speak(utterance);
+}
+
+// Text-to-speech (with delay, for auto-speak)
+function speakText(text) {
+  // For auto-speak, use small delay to allow previous speech to cancel
+  setTimeout(() => speakTextImmediate(text), 100);
 }
 
 // Show transcript overlay
@@ -382,48 +411,87 @@ function observeResponses() {
   const chatContainer = document.querySelector('main') || document.body;
 
   responseObserver = new MutationObserver((mutations) => {
-    // Look for new messages from Claude
-    for (const mutation of mutations) {
-      for (const node of mutation.addedNodes) {
-        if (node.nodeType === 1) { // Element node
-          // Check if this is a Claude response
-          // This selector may need adjustment based on Claude.ai's structure
-          const responseElements = node.querySelectorAll ?
-            node.querySelectorAll('[data-role="assistant"], .font-claude-message') : [];
+    try {
+      // Look for new messages from Claude
+      for (const mutation of mutations) {
+        if (!mutation.addedNodes) continue;
 
-          if (responseElements.length > 0 ||
-              (node.matches && node.matches('[data-role="assistant"], .font-claude-message'))) {
+        for (const node of mutation.addedNodes) {
+          if (!node || node.nodeType !== 1) continue;
 
-            // Extract text content
-            const element = responseElements.length > 0 ? responseElements[0] : node;
-            const responseText = element.textContent.trim();
+          // Skip our own extension elements
+          if (node.id && node.id.includes('voice-claude')) {
+            continue;
+          }
+          if (node.className && typeof node.className === 'string' &&
+              node.className.includes('voice-claude')) {
+            continue;
+          }
 
-            // Only trigger if it's a new response (different from last)
-            if (responseText && responseText !== lastResponseText && responseText.length > 10) {
-              console.log('Voice Claude: New response detected');
+          // Try to find Claude response elements
+          let responseElement = null;
+
+          // Strategy 1: Check if node matches Claude response patterns
+          if (node.matches) {
+            if (node.matches('[data-role="assistant"]') ||
+                node.matches('[class*="font-claude"]') ||
+                node.matches('[class*="claude-response"]')) {
+              responseElement = node;
+            }
+          }
+
+          // Strategy 2: Look for response elements within the node
+          if (!responseElement && node.querySelectorAll) {
+            const found = node.querySelector('[data-role="assistant"], [class*="font-claude"], [class*="claude-response"]');
+            if (found) {
+              responseElement = found;
+            }
+          }
+
+          if (responseElement) {
+            const responseText = responseElement.textContent?.trim() || '';
+
+            // Filter out incomplete responses and ensure it's new
+            if (responseText &&
+                responseText !== lastResponseText &&
+                responseText.length > 20 &&
+                !responseText.includes('Thinking') &&
+                !responseText.includes('Pondering') &&
+                !responseText.includes('stand by')) {
+
+              console.log('Voice Claude: New response detected, length:', responseText.length);
               lastResponseText = responseText;
 
-              // Wait a bit to ensure response is complete
+              // Wait for response to fully render
               setTimeout(() => {
-                if (autoSpeak) {
-                  speakText(responseText);
-                } else {
-                  showResponseNotification(responseText);
+                try {
+                  if (autoSpeak) {
+                    speakText(responseText);
+                  } else {
+                    showResponseNotification(responseText);
+                  }
+                } catch (err) {
+                  console.error('Voice Claude: Error handling response:', err);
                 }
-              }, 500);
+              }, 1000);
             }
           }
         }
       }
+    } catch (err) {
+      console.error('Voice Claude: Error in mutation observer:', err);
     }
   });
 
-  responseObserver.observe(chatContainer, {
-    childList: true,
-    subtree: true
-  });
-
-  console.log('Voice Claude: Response observer initialized');
+  try {
+    responseObserver.observe(chatContainer, {
+      childList: true,
+      subtree: true
+    });
+    console.log('Voice Claude: Response observer initialized');
+  } catch (err) {
+    console.error('Voice Claude: Error starting observer:', err);
+  }
 }
 
 // Initialize extension
