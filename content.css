@@ -1,0 +1,152 @@
+/* Voice Claude - Content Script Styles */
+
+/* Mic button */
+.voice-claude-mic-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid #667eea;
+  background: white;
+  color: #667eea;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  z-index: 1000;
+}
+
+.voice-claude-mic-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  background: #f8f9ff;
+}
+
+.voice-claude-mic-btn.listening {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: white;
+  animation: voice-claude-pulse 1.5s infinite;
+}
+
+@keyframes voice-claude-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+  }
+}
+
+/* Notification banner */
+.voice-claude-notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  min-width: 320px;
+  max-width: 420px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  z-index: 10000;
+  animation: voice-claude-slide-in 0.3s ease;
+}
+
+@keyframes voice-claude-slide-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.voice-claude-notification.info {
+  border-left: 4px solid #3b82f6;
+}
+
+.voice-claude-notification.error {
+  border-left: 4px solid #ef4444;
+}
+
+.voice-claude-notification.speaking {
+  border-left: 4px solid #10b981;
+}
+
+.voice-claude-notification.response {
+  border-left: 4px solid #667eea;
+}
+
+.notification-content {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notification-content span {
+  font-size: 14px;
+  color: #333;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.notification-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: #999;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+  transition: color 0.2s;
+}
+
+.notification-close:hover {
+  color: #333;
+}
+
+.notification-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.notification-btn {
+  flex: 1;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.notification-btn.yes {
+  background: #667eea;
+  color: white;
+}
+
+.notification-btn.yes:hover {
+  background: #5568d3;
+  transform: translateY(-1px);
+}
+
+.notification-btn.no {
+  background: #e5e7eb;
+  color: #666;
+}
+
+.notification-btn.no:hover {
+  background: #d1d5db;
+}

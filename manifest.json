@@ -1,13 +1,22 @@
 {
   "manifest_version": 3,
   "name": "Voice Claude",
-  "version": "1.0.0",
-  "description": "Voice-to-voice conversation interface for Claude AI",
+  "version": "2.0.0",
+  "description": "Add voice input and output to Claude.ai chat interface",
   "permissions": [
-    "storage"
+    "storage",
+    "notifications"
   ],
   "host_permissions": [
-    "https://api.anthropic.com/*"
+    "https://claude.ai/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://claude.ai/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
   ],
   "action": {
     "default_popup": "popup.html",

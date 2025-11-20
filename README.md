@@ -1,81 +1,112 @@
 # Voice Claude
 
-A browser extension that enables voice-based interaction with Claude AI, creating a conversational interface similar to Siri or Google Assistant.
+A Chrome/Edge extension that adds voice input and output to Claude.ai, enabling hands-free interaction with Claude directly on the web interface.
 
 ## Features
 
-- **Voice Input**: Speak naturally to interact with Claude
-- **Real-time Speech Recognition**: Uses Web Speech API for fast, accurate transcription
-- **Natural Voice Output**: Claude's responses are spoken back to you
-- **Conversational UI**: Simple, intuitive interface with visual feedback
-- **Privacy-focused**: Your API key is stored locally in the browser
+- **Voice Input**: Click the mic button to speak your prompts
+- **Smart Notifications**: Get notified when Claude responds
+- **Voice Output**: Hear Claude's responses read aloud
+- **Auto-speak Mode**: Optionally auto-play responses without confirmation
+- **Native Integration**: Works seamlessly with Claude.ai's existing interface
+
+## How It Works
+
+1. **Voice Input**: Extension adds a microphone button to the Claude.ai chat interface
+2. **Speech-to-Text**: Your speech is transcribed and filled into the prompt box
+3. **Send**: Submit your message as normal
+4. **Response Detection**: Extension detects when Claude finishes responding
+5. **Notification**: You get a notification asking if you want to hear the response
+6. **Voice Output**: Click "Yes, let's hear" to have the response read aloud
 
 ## Installation
 
 ### Chrome/Edge
 
-1. Clone this repository or download the source code
-2. Open Chrome/Edge and navigate to `chrome://extensions/`
-3. Enable "Developer mode" in the top right
-4. Click "Load unpacked" and select the project directory
-5. The Voice Claude extension should now appear in your extensions
+1. Clone or download this repository
+2. Open Chrome/Edge and go to `chrome://extensions/` or `edge://extensions/`
+3. Enable **Developer mode** (toggle in top right)
+4. Click **Load unpacked**
+5. Select the project directory
+6. Navigate to https://claude.ai and start chatting with voice
 
 ### Configuration
 
-1. Click the Voice Claude extension icon in your browser toolbar
-2. Click the settings button (⚙️)
-3. Enter your Claude API key (get one at https://console.anthropic.com/)
-4. Click Save
+Click the extension icon to access settings:
+- **Auto-speak responses**: Toggle to automatically speak responses without confirmation
 
 ## Usage
 
-1. Click the Voice Claude extension icon
-2. Click the microphone button
-3. Speak your question or request
-4. Wait for Claude to process and respond
-5. Listen to the spoken response
-6. Click the stop button to interrupt playback if needed
+1. Go to https://claude.ai
+2. Look for the microphone button in the chat input area
+3. Click the mic button and speak your question
+4. Your speech will be transcribed into the input box
+5. Send the message (or it can auto-send)
+6. When Claude responds, you'll see a notification
+7. Click "Yes, let's hear" to hear the response via text-to-speech
 
-## Technical Stack
+## Technical Details
 
-- **Speech-to-Text**: Web Speech API (built-in browser support)
-- **AI Processing**: Claude API (Sonnet 3.5)
-- **Text-to-Speech**: Web Speech Synthesis API (built-in browser support)
-- **Target Browsers**: Chrome, Edge (primary), Firefox (limited support)
+- **Speech Recognition**: Web Speech API (browser native)
+- **Text-to-Speech**: Web Speech Synthesis API (browser native)
+- **Response Detection**: MutationObserver monitors DOM for new Claude messages
+- **No API Key Required**: Works with your existing Claude.ai session
 
 ## Browser Compatibility
 
-- ✅ Chrome: Full support
-- ✅ Edge: Full support
-- ⚠️ Firefox: Limited speech recognition support
-- ❌ Safari: Not recommended (poor Web Speech API support)
+- ✅ **Chrome**: Full support
+- ✅ **Edge**: Full support
+- ⚠️ **Firefox**: Limited (Web Speech API support varies)
+- ❌ **Safari**: Not supported
 
-## Development
+## Development Roadmap
 
-The extension consists of:
-- `manifest.json`: Extension configuration
-- `popup.html`: UI structure
-- `popup.css`: Styling and animations
-- `popup.js`: Core functionality (speech recognition, API calls, TTS)
+### Phase 1 (Current)
+- ✅ Voice input integration
+- ✅ Response detection
+- ✅ Notification system
+- ✅ TTS playback
 
-## Future Improvements
+### Phase 2 (Coming Soon)
+- Auto-speak toggle (implemented, needs testing)
+- Auto-send after speech
+- Custom voice selection
+- Keyboard shortcuts
 
-- Upgrade to premium TTS (ElevenLabs or OpenAI TTS)
-- Add conversation history
-- Support for multiple languages
-- Offline mode with local LLM
-- Desktop and mobile apps
+### Phase 3 (Future)
+- Conversation history playback
+- Multiple language support
+- Better TTS (ElevenLabs/OpenAI integration)
+- Mobile support
 
 ## Privacy
 
-- Your API key is stored locally using Chrome's storage API
-- No data is sent to third parties except Claude API
-- Speech recognition is processed by your browser's built-in service
+- No data leaves your browser except normal Claude.ai interactions
+- No API keys or external services required
+- Speech recognition uses your browser's built-in capabilities
+- All settings stored locally in browser
+
+## Contributing
+
+Contributions welcome! Feel free to open issues or submit pull requests.
 
 ## License
 
 MIT
 
-## Contributing
+## Troubleshooting
 
-Contributions welcome! Please feel free to submit a Pull Request.
+**Mic button not appearing?**
+- Make sure you're on claude.ai
+- Refresh the page
+- Check the extension is enabled
+
+**Speech recognition not working?**
+- Allow microphone permissions when prompted
+- Check your microphone is working
+- Try Chrome/Edge for best support
+
+**Responses not being detected?**
+- Make sure you're using the latest version
+- Check browser console for errors
+- Report issues on GitHub
