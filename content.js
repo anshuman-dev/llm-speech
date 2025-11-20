@@ -160,35 +160,13 @@ function injectMicButton() {
     handleMicClick();
   });
 
-  // Find a better container - look for the main input container
-  // Try multiple strategies to find the right place to inject
-  let container = null;
+  // Inject directly into body to avoid React conflicts
+  // This ensures React won't remove our button when it re-renders
+  document.body.appendChild(micButton);
+  console.log('Voice Claude: Mic button injected into body (fixed position)');
 
-  // Strategy 1: Find the fieldset or form containing the textarea
-  container = textarea.closest('fieldset') || textarea.closest('form');
-
-  // Strategy 2: If not found, try going up to a larger container
-  if (!container) {
-    container = textarea.parentElement?.parentElement;
-  }
-
-  // Strategy 3: Last resort - use the textarea's parent
-  if (!container) {
-    container = textarea.parentElement;
-  }
-
-  if (container) {
-    // Make sure container has relative positioning
-    const computedStyle = window.getComputedStyle(container);
-    if (computedStyle.position === 'static') {
-      container.style.position = 'relative';
-    }
-
-    container.appendChild(micButton);
-    console.log('Voice Claude: Mic button injected into container:', container.tagName, container.className);
-  } else {
-    console.error('Voice Claude: Could not find suitable container');
-  }
+  // Store reference to textarea for later use
+  micButton.dataset.textareaFound = 'true';
 }
 
 // Handle mic button click
