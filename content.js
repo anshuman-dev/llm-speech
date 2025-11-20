@@ -29,6 +29,7 @@ function initSpeechRecognition() {
     console.log('Voice Claude: Recognition started');
     isListening = true;
     updateMicButtonState(true);
+    showTranscriptOverlay();
   };
 
   recognizer.onresult = (event) => {
@@ -44,21 +45,28 @@ function initSpeechRecognition() {
       }
     }
 
-    // Update textarea with interim results
-    const textarea = findPromptTextarea();
-    if (textarea) {
-      if (interimTranscript) {
-        // Show interim results (don't commit yet)
-        textarea.value = interimTranscript;
-        textarea.dispatchEvent(new Event('input', { bubbles: true }));
-      }
+    // Show in transcript overlay
+    const currentText = interimTranscript || finalTranscript;
+    updateTranscriptOverlay(currentText, !interimTranscript);
 
-      if (finalTranscript) {
-        // Commit final transcript
-        textarea.value = finalTranscript;
-        textarea.dispatchEvent(new Event('input', { bubbles: true }));
-        // Focus and resize if needed
+    // If final, update the textarea
+    if (finalTranscript) {
+      const textarea = findPromptTextarea();
+      if (textarea) {
+        // For contenteditable divs, use textContent or innerText
+        if (textarea.contentEditable === 'true') {
+          textarea.textContent = finalTranscript;
+          // Trigger input event for React
+          textarea.dispatchEvent(new Event('input', { bubbles: true }));
+          textarea.dispatchEvent(new Event('change', { bubbles: true }));
+        } else {
+          // For regular textareas
+          textarea.value = finalTranscript;
+          textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
         textarea.focus();
+        console.log('Voice Claude: Inserted text:', finalTranscript);
       }
     }
   };
@@ -74,6 +82,7 @@ function initSpeechRecognition() {
     console.log('Voice Claude: Recognition ended');
     isListening = false;
     updateMicButtonState(false);
+    hideTranscriptOverlay();
   };
 
   return recognizer;
@@ -308,6 +317,63 @@ function speakText(text) {
   };
 
   synthesis.speak(utterance);
+}
+
+// Show transcript overlay
+function showTranscriptOverlay() {
+  // Remove existing overlay
+  const existing = document.getElementById('voice-claude-transcript-overlay');
+  if (existing) {
+    existing.remove();
+  }
+
+  // Create overlay
+  const overlay = document.createElement('div');
+  overlay.id = 'voice-claude-transcript-overlay';
+  overlay.className = 'voice-claude-transcript-overlay';
+  overlay.innerHTML = `
+    <div class="transcript-header">
+      <div class="listening-indicator">
+        <span class="pulse-dot"></span>
+        <span>Listening...</span>
+      </div>
+    </div>
+    <div class="transcript-text" id="voice-claude-transcript-text">
+      Start speaking...
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+}
+
+// Update transcript overlay
+function updateTranscriptOverlay(text, isFinal) {
+  const overlay = document.getElementById('voice-claude-transcript-overlay');
+  if (!overlay) return;
+
+  const textElement = document.getElementById('voice-claude-transcript-text');
+  if (textElement) {
+    if (text) {
+      textElement.textContent = text;
+      if (isFinal) {
+        textElement.classList.add('final');
+      } else {
+        textElement.classList.remove('final');
+      }
+    } else {
+      textElement.textContent = 'Start speaking...';
+      textElement.classList.remove('final');
+    }
+  }
+}
+
+// Hide transcript overlay
+function hideTranscriptOverlay() {
+  const overlay = document.getElementById('voice-claude-transcript-overlay');
+  if (overlay) {
+    overlay.classList.add('fade-out');
+    setTimeout(() => overlay.remove(), 300);
+  }
 }
 
 // Detect when Claude responds
