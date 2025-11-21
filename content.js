@@ -337,11 +337,8 @@ function speakTextImmediate(text) {
   utterance.pitch = 1.0;
   utterance.volume = 1.0;
 
-  // Use first available voice
-  if (voices.length > 0) {
-    utterance.voice = voices[0];
-    console.log('Voice Claude: Using voice:', voices[0].name);
-  }
+  // Don't set voice - let browser use default
+  console.log('Voice Claude: Using default voice (not setting utterance.voice)');
 
   utterance.onstart = () => {
     console.log('Voice Claude: Speaking started');
