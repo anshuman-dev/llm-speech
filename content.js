@@ -10,7 +10,9 @@ let recognition = null;
 let synthesis = window.speechSynthesis;
 let responseObserver = null;
 let lastResponseText = '';
+let lastResponseTime = 0;
 let pendingResponseText = ''; // Store current response for button clicks
+let responseTimeout = null;
 let autoSpeak = false;
 
 // Initialize speech recognition
@@ -307,13 +309,39 @@ function speakTextImmediate(text) {
 
   // Stop any ongoing speech
   if (isSpeaking) {
+    console.log('Voice Claude: Canceling previous speech');
     synthesis.cancel();
+  }
+
+  // Check if voices are available
+  const voices = synthesis.getVoices();
+  console.log('Voice Claude: Available voices:', voices.length);
+
+  if (voices.length === 0) {
+    console.warn('Voice Claude: No voices available yet, waiting...');
+    // Wait for voices to load
+    setTimeout(() => {
+      const retryVoices = synthesis.getVoices();
+      console.log('Voice Claude: Voices after wait:', retryVoices.length);
+      if (retryVoices.length === 0) {
+        showNotification('No TTS voices available in browser', 'error');
+        return;
+      }
+      speakTextImmediate(text);
+    }, 100);
+    return;
   }
 
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.rate = 1.0;
   utterance.pitch = 1.0;
   utterance.volume = 1.0;
+
+  // Use first available voice
+  if (voices.length > 0) {
+    utterance.voice = voices[0];
+    console.log('Voice Claude: Using voice:', voices[0].name);
+  }
 
   utterance.onstart = () => {
     console.log('Voice Claude: Speaking started');
@@ -339,7 +367,9 @@ function speakTextImmediate(text) {
     }
   };
 
+  console.log('Voice Claude: Calling synthesis.speak()...');
   synthesis.speak(utterance);
+  console.log('Voice Claude: synthesis.speak() called, pending:', synthesis.pending, 'speaking:', synthesis.speaking);
 }
 
 // Text-to-speech (with delay, for auto-speak)
@@ -450,30 +480,43 @@ function observeResponses() {
 
           if (responseElement) {
             const responseText = responseElement.textContent?.trim() || '';
+            const now = Date.now();
+
+            // Debounce: Only process if enough time has passed or text is significantly different
+            const timeSinceLastResponse = now - lastResponseTime;
+            const textChanged = responseText !== lastResponseText;
+            const significantChange = Math.abs(responseText.length - lastResponseText.length) > 50;
 
             // Filter out incomplete responses and ensure it's new
             if (responseText &&
-                responseText !== lastResponseText &&
+                textChanged &&
                 responseText.length > 20 &&
+                (timeSinceLastResponse > 3000 || significantChange) &&
                 !responseText.includes('Thinking') &&
                 !responseText.includes('Pondering') &&
                 !responseText.includes('stand by')) {
 
               console.log('Voice Claude: New response detected, length:', responseText.length);
               lastResponseText = responseText;
+              lastResponseTime = now;
+
+              // Clear any pending notification
+              if (responseTimeout) {
+                clearTimeout(responseTimeout);
+              }
 
               // Wait for response to fully render
-              setTimeout(() => {
+              responseTimeout = setTimeout(() => {
                 try {
                   if (autoSpeak) {
-                    speakText(responseText);
+                    speakText(lastResponseText);
                   } else {
-                    showResponseNotification(responseText);
+                    showResponseNotification(lastResponseText);
                   }
                 } catch (err) {
                   console.error('Voice Claude: Error handling response:', err);
                 }
-              }, 1000);
+              }, 1500); // Longer wait to ensure complete response
             }
           }
         }
